@@ -42,6 +42,7 @@ Designed around the `faculty_leave_q11` MySQL 8.0 database, the system manages f
 ├── seed_users.py             # Initializes app_user, trigger, SP & demo accounts
 ├── test_db_constraints.py    # Non-destructive edge-case & trigger test suite
 ├── sql/
+│   ├── schema.sql            # Core MySQL schema & seed data for faculty_leave_q11
 │   └── init_extras.sql       # SQL reference for app_user, trigger & SP
 ├── static/
 │   ├── css/style.css         # Custom institutional light-theme design system
@@ -56,28 +57,35 @@ Designed around the `faculty_leave_q11` MySQL 8.0 database, the system manages f
 
 ## Setup & Running (Windows PowerShell)
 
-1. **Configure `.env`:**
+1. **Create and seed the `faculty_leave_q11` database:**
+   Run `sql/schema.sql` in **MySQL Workbench**, or execute it from PowerShell:
+   ```powershell
+   & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p -e "SOURCE sql/schema.sql"
+   ```
+   *(Or in `cmd.exe`: `mysql -u root -p < sql/schema.sql`)*
+
+2. **Configure `.env`:**
    ```powershell
    Copy-Item .env.example .env
    (Get-Content .env) -replace '^DB_PASSWORD=.*', 'DB_PASSWORD=YOUR_MYSQL_PASSWORD' | Set-Content .env
    ```
 
-2. **Install dependencies:**
+3. **Install dependencies:**
    ```powershell
    pip install -r requirements.txt
    ```
 
-3. **Initialize `app_user`, trigger, stored procedure, and demo accounts:**
+4. **Initialize `app_user`, trigger, stored procedure, and demo accounts:**
    ```powershell
    python seed_users.py
    ```
 
-4. **Run the automated constraint & trigger test suite:**
+5. **Run the automated constraint & trigger test suite:**
    ```powershell
    python test_db_constraints.py
    ```
 
-5. **Start the Flask server:**
+6. **Start the Flask server:**
    ```powershell
    python app.py
    ```
