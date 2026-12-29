@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}HOD &amp; Admin Dashboard{% endblock %}
+{% block page_subtitle %}Pending leave approvals and uncovered approved-leave timetable slots{% endblock %}
+
+{% block page_actions %}
+  <a href="{{ url_for('leave_new') }}" class="btn btn-outline-brand btn-sm">
+    <i class="bi bi-calendar-plus me-1"></i> New Leave
+  </a>
+  <a href="{{ url_for('substitution_new') }}" class="btn btn-brand btn-sm">
+    <i class="bi bi-plus-lg me-1"></i> Assign Substitute
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Pending Reviews</div>
+      <div class="kpi-value">{{ kpis.pending_reviews }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card teal">
+      <div class="kpi-label">Uncovered Approved Slots</div>
+      <div class="kpi-value">{{ kpis.uncovered_slots }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Active Substitutions</div>
+      <div class="kpi-value">{{ kpis.active_substitutions }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card teal">
+      <div class="kpi-label">Total Faculty</div>
+      <div class="kpi-value">{{ kpis.total_faculty }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="surface-card mb-4">
+  <div class="surface-card-header">
+    <div>
+      <h3 class="h6 fw-bold mb-0">Pending Leave Requests</h3>
+      <div class="text-muted" style="font-size: 12.5px;">Awaiting HOD / Reviewer decision</div>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-clean">
+      <thead>
+        <tr>
+          <th>Leave ID</th>
+          <th>Applicant</th>
+          <th>Department</th>
+          <th>Leave Type</th>
+          <th>Dates</th>
+          <th>Days</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in pending_leaves %}
+        <tr>
+          <td class="mono">{{ l.leave_id }}</td>
+          <td>{{ l.applicant_name }} <span class="mono text-muted">({{ l.faculty_id }})</span></td>
+          <td>{{ l.department_name }}</td>
+          <td>{{ l.type_name }}</td>
+          <td class="mono">{{ l.start_date }} → {{ l.end_date }}</td>
+          <td class="mono">{{ l.total_days }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('leave_review', leave_id=l.leave_id) }}" class="btn btn-brand btn-sm">
+              Review / Route
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No pending leave requests.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="surface-card">
+  <div class="surface-card-header">
+    <div>
+      <h3 class="h6 fw-bold mb-0">Uncovered Approved-Leave Classes (Q07)</h3>
+      <div class="text-muted" style="font-size: 12.5px;">Timetable slots falling within an APPROVED leave with no substitution assigned</div>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-clean">
+      <thead>
+        <tr>
+          <th>Slot ID</th>
+          <th>Leave ID</th>
+          <th>Subject</th>
+          <th>Absent Faculty</th>
+          <th>Department</th>
+          <th>Date &amp; Time</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in uncovered_slots %}
+        <tr>
+          <td class="mono">{{ u.slot_id }}</td>
+          <td class="mono">{{ u.leave_id }}</td>
+          <td>{{ u.subject }}</td>
+          <td>{{ u.applicant_name }}</td>
+          <td>{{ u.department_name }}</td>
+          <td class="mono">{{ u.class_date }} · {{ u.start_time|fmt_time }}–{{ u.end_time|fmt_time }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('substitution_new', leave_id=u.leave_id, slot_id=u.slot_id) }}" class="btn btn-outline-brand btn-sm">
+              Assign Substitute
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">All approved-leave classes are covered.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

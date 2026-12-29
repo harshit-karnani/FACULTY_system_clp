@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Faculty Portal{% endblock %}
+{% block page_title %}Faculty Portal{% endblock %}
+{% block page_subtitle %}Personal profile, leave history, timetable, and assigned backup classes{% endblock %}
+
+{% block page_actions %}
+  <a href="{{ url_for('leave_new') }}" class="btn btn-brand btn-sm">
+    <i class="bi bi-plus-lg me-1"></i> Apply for Leave
+  </a>
+{% endblock %}
+
+{% block content %}
+{% if profile %}
+<div class="surface-card p-4 mb-4">
+  <div class="row g-3 align-items-center">
+    <div class="col-md-6">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <h2 class="h5 fw-bold mb-0">{{ profile.first_name }} {{ profile.last_name }}</h2>
+        <span class="mono text-muted">ID {{ profile.faculty_id }}</span>
+      </div>
+      <div class="text-secondary" style="font-size: 13.5px;">{{ profile.department_name }}</div>
+    </div>
+    <div class="col-md-3">
+      <div class="kpi-label mb-1">Phone Extensions</div>
+      <div class="mono">{{ phones|join(', ') if phones else 'None listed' }}</div>
+    </div>
+    <div class="col-md-3">
+      <div class="kpi-label mb-1">Qualifications</div>
+      <div>{{ qualifications|join(', ') if qualifications else 'None listed' }}</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="surface-card mb-4">
+  <div class="surface-card-header">
+    <div>
+      <h3 class="h6 fw-bold mb-0">Submitted Leave Requests</h3>
+      <div class="text-muted" style="font-size: 12.5px;">Pending requests can be cancelled</div>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-clean">
+      <thead>
+        <tr>
+          <th>Leave ID</th>
+          <th>Type</th>
+          <th>Start Date</th>
+          <th>End Date</th>
+          <th>Days</th>
+          <th>Reviewer</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in leaves %}
+        <tr>
+          <td class="mono">{{ l.leave_id }}</td>
+          <td>{{ l.type_name }}</td>
+          <td class="mono">{{ l.start_date }}</td>
+          <td class="mono">{{ l.end_date }}</td>
+          <td class="mono">{{ l.total_days }}</td>
+          <td>{{ l.reviewer_name or '—' }}</td>
+          <td><span class="status-pill status-{{ l.status }}">{{ l.status }}</span></td>
+          <td class="text-end">
+            {% if l.status == 'PENDING' %}
+              <button type="button" class="btn btn-outline-brand btn-sm text-danger"
+                      data-bs-toggle="modal" data-bs-target="#confirmActionModal"
+                      data-action-url="{{ url_for('leave_delete', leave_id=l.leave_id) }}"
+                      data-confirm-message="Cancel and delete pending leave request #{{ l.leave_id }}?">
+                Cancel
+              </button>
+            {% else %}
+              <span class="text-muted" style="font-size: 12.5px;">Locked</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No leave requests submitted yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="surface-card h-100">
+      <div class="surface-card-header">
+        <h3 class="h6 fw-bold mb-0">My Timetable Schedule</h3>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-clean">
+          <thead>
+            <tr>
+              <th>Slot</th>
+              <th>Subject</th>
+              <th>Date</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in timetable %}
+            <tr>
+              <td class="mono">{{ t.slot_id }}</td>
+              <td>{{ t.subject }}</td>
+              <td class="mono">{{ t.class_date }}</td>
+              <td class="mono">{{ t.start_time|fmt_time }}–{{ t.end_time|fmt_time }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No scheduled classes found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="surface-card h-100">
+      <div class="surface-card-header">
+        <h3 class="h6 fw-bold mb-0">Assigned Backup Classes</h3>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-clean">
+          <thead>
+            <tr>
+              <th>Slot</th>
+              <th>Subject</th>
+              <th>Covering For</th>
+              <th>Date &amp; Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in substitutions %}
+            <tr>
+              <td class="mono">{{ s.slot_id }}</td>
+              <td>{{ s.subject }}</td>
+              <td>{{ s.original_faculty }}</td>
+              <td class="mono">{{ s.class_date }} · {{ s.start_time|fmt_time }}–{{ s.end_time|fmt_time }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No substitution duties assigned.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

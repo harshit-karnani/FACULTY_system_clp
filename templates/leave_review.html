@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Review Leave #{{ leave_row.leave_id }}{% endblock %}
+{% block page_title %}Review Leave #{{ leave_row.leave_id }}{% endblock %}
+{% block page_subtitle %}Assign reviewer, adjust end date if needed, and update status{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="surface-card p-4">
+      <div class="row g-3 pb-3 mb-3 border-bottom">
+        <div class="col-sm-6">
+          <div class="kpi-label">Applicant</div>
+          <div class="fw-semibold">{{ leave_row.applicant_name }} <span class="mono text-muted">({{ leave_row.faculty_id }})</span></div>
+          <div class="text-muted" style="font-size: 12.5px;">{{ leave_row.department_name }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="kpi-label">Leave Type &amp; Start Date</div>
+          <div class="fw-semibold">{{ leave_row.type_name }}</div>
+          <div class="mono text-muted">Starts {{ leave_row.start_date }}</div>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('leave_review', leave_id=leave_row.leave_id) }}">
+        <div class="mb-3">
+          <label for="reviewer_id" class="form-label">Reviewer (HOD / Admin)</label>
+          <select class="form-select" id="reviewer_id" name="reviewer_id" required>
+            {% for r in reviewers %}
+              <option value="{{ r.faculty_id }}" {% if r.faculty_id == (leave_row.reviewer_id or session.get('faculty_id')) %}selected{% endif %}>
+                {{ r.first_name }} {{ r.last_name }} (ID {{ r.faculty_id }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label for="end_date" class="form-label">End Date</label>
+            <input type="date" class="form-control" id="end_date" name="end_date" value="{{ leave_row.end_date }}" required>
+          </div>
+          <div class="col-md-6">
+            <label for="status" class="form-label">Decision Status</label>
+            <select class="form-select" id="status" name="status" required>
+              {% for st in ['PENDING', 'APPROVED', 'REJECTED'] %}
+                <option value="{{ st }}" {% if leave_row.status == st %}selected{% endif %}>{{ st }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-brand">Back</a>
+          <button type="submit" class="btn btn-brand">Save Decision</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

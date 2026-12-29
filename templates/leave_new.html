@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Apply for Leave{% endblock %}
+{% block page_title %}Apply for Leave{% endblock %}
+{% block page_subtitle %}Submit a new leave request (validated by MySQL check constraints){% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="surface-card p-4">
+      <form method="POST" action="{{ url_for('leave_new') }}">
+        {% if session.get('role') == 'ADMIN' and faculty_list %}
+        <div class="mb-3">
+          <label for="faculty_id" class="form-label">Faculty Member</label>
+          <select class="form-select" id="faculty_id" name="faculty_id" required>
+            {% for f in faculty_list %}
+              <option value="{{ f.faculty_id }}" {% if f.faculty_id == session.get('faculty_id') %}selected{% endif %}>
+                {{ f.first_name }} {{ f.last_name }} (ID {{ f.faculty_id }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+
+        <div class="mb-3">
+          <label for="leave_type_id" class="form-label">Leave Type</label>
+          <select class="form-select" id="leave_type_id" name="leave_type_id" required>
+            <option value="">Select leave type...</option>
+            {% for lt in leave_types %}
+              <option value="{{ lt.leave_type_id }}">{{ lt.type_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label for="start_date" class="form-label">Start Date</label>
+            <input type="date" class="form-control" id="start_date" name="start_date" required>
+          </div>
+          <div class="col-md-6">
+            <label for="end_date" class="form-label">End Date</label>
+            <input type="date" class="form-control" id="end_date" name="end_date" required>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <a href="{{ url_for('admin_dashboard' if session.get('role') == 'ADMIN' else 'faculty_dashboard') }}" class="btn btn-outline-brand">Cancel</a>
+          <button type="submit" class="btn btn-brand">Submit Leave Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

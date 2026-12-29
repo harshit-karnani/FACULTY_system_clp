@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}SQL Reports{% endblock %}
+{% block page_title %}SQL Reports &amp; Analytics{% endblock %}
+{% block page_subtitle %}Live query outputs for Q04–Q08 and stored procedure sp_get_uncovered_slots_by_dept{% endblock %}
+
+{% block content %}
+<ul class="nav nav-tabs nav-tabs-clean mb-4" role="tablist">
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'q04' %}active{% endif %}" href="{{ url_for('reports', tab='q04', roster_date=roster_date, dept_id=dept_id) }}">Q04 · Approved Leaves</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'q05' %}active{% endif %}" href="{{ url_for('reports', tab='q05', roster_date=roster_date, dept_id=dept_id) }}">Q05 · Daily Roster</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'q06' %}active{% endif %}" href="{{ url_for('reports', tab='q06', roster_date=roster_date, dept_id=dept_id) }}">Q06 · Above-Avg Leaves</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'q07' %}active{% endif %}" href="{{ url_for('reports', tab='q07', roster_date=roster_date, dept_id=dept_id) }}">Q07 · Uncovered Slots</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'q08' %}active{% endif %}" href="{{ url_for('reports', tab='q08', roster_date=roster_date, dept_id=dept_id) }}">Q08 · Top Substitutes</a>
+  </li>
+</ul>
+
+{% if active_tab == 'q04' %}
+<div class="surface-card">
+  <div class="surface-card-header">
+    <h2 class="h6 fw-bold mb-0">Q04: Approved Leaves with Total Days</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-clean">
+      <thead>
+        <tr>
+          <th>Leave ID</th>
+          <th>Applicant</th>
+          <th>Leave Type</th>
+          <th>Start Date</th>
+          <th>Total Days</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in q04_rows %}
+        <tr>
+          <td class="mono">{{ r.leave_id }}</td>
+          <td>{{ r.applicant }}</td>
+          <td>{{ r.type_name }}</td>
+          <td class="mono">{{ r.start_date }}</td>
+          <td class="mono">{{ r.total_days }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No approved leaves found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% elif active_tab == 'q05' %}
+<div class="surface-card">
+  <div class="surface-card-header">
+    <h2 class="h6 fw-bold mb-0">Q05: Daily Substitution Roster</h2>
+    <form method="GET" action="{{ url_for('reports') }}" class="d-flex align-items-center gap-2">
+      <input type="hidden" name="tab" value="q05">
+      <input type="hidden" name="dept_id" value="{{ dept_id }}">
+      <input type="date" class="form-control form-control-sm" name="roster_date" value="{{ roster_date }}">
+      <button type="submit" class="btn btn-brand btn-sm">Load</button>
+    </form>
+  </div>
+  {% if q05_rows %}
+  <div class="table-responsive">
+    <table class="table table-clean">
+      <thead>
+        <tr>
+          <th>Leave ID</th>
+          <th>Assign #</th>
+          <th>Slot ID</th>
+          <th>Subject</th>
+          <th>Time</th>
+          <th>Absent Faculty</th>
+          <th>Substitute</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in q05_rows %}
+        <tr>
+          <td class="mono">{{ r.leave_id }}</td>
+          <td class="mono">{{ r.assignment_no }}</td>
+          <td class="mono">{{ r.slot_id }}</td>
+          <td>{{ r.subject }}</td>
+          <td class="mono">{{ r.start_time|fmt_time }}–{{ r.end_time|fmt_time }}</td>
+          <td>{{ r.absent_faculty }}</td>
+          <td class="fw-medium">{{ r.substitute_faculty }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="p-5 text-center text-muted">
+    <i class="bi bi-calendar-x fs-3 d-block mb-2"></i>
+    No records found for this date.
+  </div>
+  {% endif %}
+</div>
+
+{% elif active_tab == 'q06' %}
+<div class="surface-card">
+  <div class="surface-card-header">
+    <h2 class="h6 fw-bold mb-0">Q06: Approved Leaves Longer Than Average Duration</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-clean">
+      <thead>
+        <tr>
+          <th>Leave ID</th>
+          <th>Applicant</th>
+          <th>Leave Type</th>
+          <th>Start Date</th>
+          <th>End Date</th>
+          <th>Total Days</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in q06_rows %}
+        <tr>
+          <td class="mono">{{ r.leave_id }}</td>
+          <td>{{ r.applicant }}</td>
+          <td>{{ r.type_name }}</td>
+          <td class="mono">{{ r.start_date }}</td>
+          <td class="mono">{{ r.end_date }}</td>
+          <td class="mono fw-semibold">{{ r.total_days }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No leaves exceed the average duration.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% elif active_tab == 'q07' %}
+<div class="surface-card">
+  <div class="surface-card-header">
+    <div>
+      <h2 class="h6 fw-bold mb-0">Q07: Uncovered Approved-Leave Classes</h2>
+      <div class="text-muted" style="font-size: 12px;">
+        {% if dept_id %}Using stored procedure <span class="mono">sp_get_uncovered_slots_by_dept({{ dept_id }})</span>{% else %}Using correlated subqueries across all departments{% endif %}
+      </div>
+    </div>
+    <form method="GET" action="{{ url_for('reports') }}" class="d-flex align-items-center gap-2">
+      <input type="hidden" name="tab" value="q07">
+      <input type="hidden" name="roster_date" value="{{ roster_date }}">
+      <select class="form-select form-select-sm" name="dept_id" onchange="this.form.submit()">
+        <option value="">All Departments (Q07)</option>
+        {% for d in departments %}
+          <option value="{{ d.department_id }}" {% if dept_id|string == d.department_id|string %}selected{% endif %}>
+            {{ d.department_name }} (SP)
+          </option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-clean">
+      <thead>
+        <tr>
+          <th>Slot ID</th>
+          <th>Subject</th>
+          <th>Original Faculty</th>
+          <th>Date</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in q07_rows %}
+        <tr>
+          <td class="mono">{{ r.slot_id }}</td>
+          <td>{{ r.subject }}</td>
+          <td>{{ r.original_faculty }}</td>
+          <td class="mono">{{ r.class_date }}</td>
+          <td class="mono">{{ r.start_time|fmt_time }}–{{ r.end_time|fmt_time }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No uncovered slots found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% elif active_tab == 'q08' %}
+<div class="surface-card">
+  <div class="surface-card-header">
+    <h2 class="h6 fw-bold mb-0">Q08: Substitute Faculty Covering ≥ 2 Classes</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-clean">
+      <thead>
+        <tr>
+          <th>Faculty ID</th>
+          <th>Substitute Faculty</th>
+          <th>Department</th>
+          <th>Classes Covered</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in q08_rows %}
+        <tr>
+          <td class="mono">{{ r.faculty_id }}</td>
+          <td class="fw-medium">{{ r.substitute_faculty }}</td>
+          <td>{{ r.department_name }}</td>
+          <td class="mono fw-semibold">{{ r.classes_covered }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted py-4">No substitute faculty have covered 2 or more classes.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% set public_layout = True %}
+{% block title %}Home{% endblock %}
+
+{% block public_content %}
+<div class="row align-items-center g-4 mb-5">
+  <div class="col-lg-7">
+    <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3" style="background: #EBF5FA; color: #155572; font-size: 12.5px; font-weight: 600;">
+      <span>Course 1BCS303</span>
+      <span>·</span>
+      <span>DBMS Mini-Project Q11</span>
+    </div>
+    <h1 class="display-6 fw-bold mb-3" style="line-height: 1.18;">
+      Faculty Leave &amp; Class Substitution System
+    </h1>
+    <p class="text-secondary mb-4" style="font-size: 16px; max-width: 560px; line-height: 1.6;">
+      Structured institutional portal for faculty leave applications, HOD review routing,
+      and automated detection of uncovered timetable slots backed by MySQL 8.0 constraints,
+      triggers, and stored procedures.
+    </p>
+    <div class="d-flex flex-wrap gap-2">
+      {% if session.get('user_id') %}
+        <a href="{{ url_for('admin_dashboard' if session.get('role') == 'ADMIN' else 'faculty_dashboard') }}" class="btn btn-brand">
+          Open Workspace <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      {% else %}
+        <a href="{{ url_for('login') }}" class="btn btn-brand">
+          Sign in to Portal <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+        <a href="{{ url_for('register') }}" class="btn btn-outline-brand">
+          Create Faculty Account
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="surface-card p-4">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <span class="fw-semibold" style="font-size: 14px;">Live Operational Summary</span>
+        <span class="mono text-muted" style="font-size: 12px;">faculty_leave_q11</span>
+      </div>
+      <div class="row g-3">
+        <div class="col-6">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Faculty</div>
+            <div class="kpi-value">{{ kpis.total_faculty }}</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="kpi-card teal">
+            <div class="kpi-label">Approved Leaves</div>
+            <div class="kpi-value">{{ kpis.approved_leaves }}</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="kpi-card">
+            <div class="kpi-label">Pending Requests</div>
+            <div class="kpi-value">{{ kpis.pending_requests }}</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="kpi-card teal">
+            <div class="kpi-label">Uncovered Slots</div>
+            <div class="kpi-value">{{ kpis.uncovered_classes }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="surface-card p-4 h-100">
+      <div class="mb-2 text-primary" style="color: #155572 !important;"><i class="bi bi-calendar-check fs-5"></i></div>
+      <h2 class="h6 fw-bold mb-2">Leave Requests</h2>
+      <p class="text-secondary mb-0" style="font-size: 13.5px;">
+        Submit leave applications with database-enforced date range checks (<span class="mono">ck_leave_dates</span>) and HOD approval routing.
+      </p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="surface-card p-4 h-100">
+      <div class="mb-2" style="color: #146253;"><i class="bi bi-clock-history fs-5"></i></div>
+      <h2 class="h6 fw-bold mb-2">Timetable Mapping</h2>
+      <p class="text-secondary mb-0" style="font-size: 13.5px;">
+        Track scheduled classes per faculty member with unique slot constraints (<span class="mono">uq_timetable_start</span>) and time validation.
+      </p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="surface-card p-4 h-100">
+      <div class="mb-2" style="color: #155572;"><i class="bi bi-shield-check fs-5"></i></div>
+      <h2 class="h6 fw-bold mb-2">Automated Coverage Detection</h2>
+      <p class="text-secondary mb-0" style="font-size: 13.5px;">
+        Correlated subqueries and stored procedures surface uncovered approved-leave classes and enforce trigger-level substitution rules.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

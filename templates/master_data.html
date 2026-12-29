@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Master Data{% endblock %}
+{% block page_title %}Master Data Management{% endblock %}
+{% block page_subtitle %}Departments, faculty directory, and timetable slots{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <!-- Departments -->
+  <div class="col-lg-5">
+    <div class="surface-card h-100">
+      <div class="surface-card-header">
+        <h2 class="h6 fw-bold mb-0">Departments</h2>
+      </div>
+      <div class="p-3 border-bottom">
+        <form method="POST" action="{{ url_for('master_data') }}" class="d-flex gap-2">
+          <input type="hidden" name="action" value="add_department">
+          <input type="text" class="form-control form-control-sm" name="department_name" placeholder="New department name" required>
+          <button type="submit" class="btn btn-brand btn-sm text-nowrap">Add</button>
+        </form>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-clean">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Department</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in departments %}
+            <tr>
+              <td class="mono">{{ d.department_id }}</td>
+              <td>{{ d.department_name }}</td>
+              <td class="text-end">
+                <button type="button" class="btn btn-outline-brand btn-sm text-danger"
+                        data-bs-toggle="modal" data-bs-target="#confirmActionModal"
+                        data-action-url="{{ url_for('master_data') }}"
+                        data-dept-id="{{ d.department_id }}"
+                        data-confirm-message="Delete department '{{ d.department_name }}' (ID {{ d.department_id }})? Departments in use will trigger ON DELETE RESTRICT.">
+                  Delete
+                </button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Faculty -->
+  <div class="col-lg-7">
+    <div class="surface-card h-100 p-4">
+      <h2 class="h6 fw-bold mb-3">Add Faculty Member</h2>
+      <form method="POST" action="{{ url_for('master_data') }}">
+        <input type="hidden" name="action" value="add_faculty">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">First Name</label>
+            <input type="text" class="form-control" name="first_name" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Last Name</label>
+            <input type="text" class="form-control" name="last_name" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Department</label>
+            <select class="form-select" name="department_id" required>
+              {% for d in departments %}
+                <option value="{{ d.department_id }}">{{ d.department_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Phone Extension</label>
+            <input type="text" class="form-control" name="phone_number" placeholder="Optional">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Degree (Optional)</label>
+            <input type="text" class="form-control" name="degree" placeholder="e.g. Ph.D.">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Institution (Optional)</label>
+            <input type="text" class="form-control" name="institution" placeholder="e.g. IISc Bengaluru">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-brand btn-sm mt-3">Add Faculty</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Faculty Directory -->
+<div class="surface-card mb-4">
+  <div class="surface-card-header">
+    <h2 class="h6 fw-bold mb-0">Faculty Directory</h2>
+    <input type="search" class="form-control form-control-sm" style="max-width: 240px;"
+           placeholder="Filter faculty..." data-table-filter="#facultyDirectoryTable">
+  </div>
+  <div class="table-responsive">
+    <table class="table table-clean" id="facultyDirectoryTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Department</th>
+          <th>Phones</th>
+          <th>Qualifications</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in faculty_rows %}
+        <tr>
+          <td class="mono">{{ f.faculty_id }}</td>
+          <td class="fw-medium">{{ f.first_name }} {{ f.last_name }}</td>
+          <td>{{ f.department_name }}</td>
+          <td class="mono">{{ f.phones or '—' }}</td>
+          <td>{{ f.qualifications or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Timetable Slots -->
+<div class="surface-card">
+  <div class="surface-card-header">
+    <h2 class="h6 fw-bold mb-0">Timetable Slots</h2>
+  </div>
+  <div class="p-3 border-bottom">
+    <form method="POST" action="{{ url_for('master_data') }}" class="row g-2 align-items-end">
+      <input type="hidden" name="action" value="add_timetable">
+      <div class="col-lg-3 col-md-4">
+        <label class="form-label">Faculty</label>
+        <select class="form-select form-select-sm" name="faculty_id" required>
+          {% for f in faculty_rows %}
+            <option value="{{ f.faculty_id }}">{{ f.first_name }} {{ f.last_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-lg-2 col-md-4">
+        <label class="form-label">Subject</label>
+        <input type="text" class="form-control form-control-sm" name="subject" required>
+      </div>
+      <div class="col-lg-2 col-md-4">
+        <label class="form-label">Date</label>
+        <input type="date" class="form-control form-control-sm" name="class_date" required>
+      </div>
+      <div class="col-lg-2 col-md-4">
+        <label class="form-label">Start</label>
+        <input type="time" class="form-control form-control-sm" name="start_time" required>
+      </div>
+      <div class="col-lg-2 col-md-4">
+        <label class="form-label">End</label>
+        <input type="time" class="form-control form-control-sm" name="end_time" required>
+      </div>
+      <div class="col-lg-1 col-md-4">
+        <button type="submit" class="btn btn-brand btn-sm w-100">Add</button>
+      </div>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-clean">
+      <thead>
+        <tr>
+          <th>Slot ID</th>
+          <th>Subject</th>
+          <th>Faculty</th>
+          <th>Date</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in timetable_rows %}
+        <tr>
+          <td class="mono">{{ t.slot_id }}</td>
+          <td>{{ t.subject }}</td>
+          <td>{{ t.faculty_name }}</td>
+          <td class="mono">{{ t.class_date }}</td>
+          <td class="mono">{{ t.start_time|fmt_time }}–{{ t.end_time|fmt_time }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
