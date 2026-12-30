@@ -59,4 +59,66 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
   });
+
+  // Dynamic slot & substitute filtering on /admin/substitutions/new
+  document.querySelectorAll("[data-substitution-form]").forEach((form) => {
+    const leaveSelect = form.querySelector("[data-leave-select]");
+    const slotSelect = form.querySelector("[data-slot-select]");
+    const subSelect = form.querySelector("[data-sub-select]");
+    const noSlotMsg = form.querySelector("[data-no-slot-msg]");
+    const submitBtn = form.querySelector("[data-submit-btn]");
+
+    if (!leaveSelect || !slotSelect || !subSelect) return;
+
+    const applyFilter = () => {
+      const selectedLeave = leaveSelect.options[leaveSelect.selectedIndex];
+      if (!selectedLeave) return;
+
+      const leaveFacultyId = selectedLeave.dataset.facultyId || "";
+      const startDate = selectedLeave.dataset.startDate || "";
+      const endDate = selectedLeave.dataset.endDate || "";
+
+      // Filter uncovered slots matching leave applicant & date window
+      const visibleSlots = [];
+      Array.from(slotSelect.options).forEach((opt) => {
+        const match =
+          opt.dataset.facultyId === leaveFacultyId &&
+          opt.dataset.classDate >= startDate &&
+          opt.dataset.classDate <= endDate;
+        opt.hidden = !match;
+        opt.disabled = !match;
+        if (match) visibleSlots.push(opt);
+      });
+
+      if (visibleSlots.length === 0) {
+        slotSelect.selectedIndex = -1;
+        if (noSlotMsg) noSlotMsg.classList.remove("d-none");
+        if (submitBtn) submitBtn.disabled = true;
+      } else {
+        if (noSlotMsg) noSlotMsg.classList.add("d-none");
+        if (submitBtn) submitBtn.disabled = false;
+        const currentSlot = slotSelect.options[slotSelect.selectedIndex];
+        if (!currentSlot || currentSlot.hidden) {
+          visibleSlots[0].selected = true;
+        }
+      }
+
+      // Hide absent faculty member from substitute dropdown
+      const visibleSubs = [];
+      Array.from(subSelect.options).forEach((opt) => {
+        const isAbsent = opt.value === leaveFacultyId;
+        opt.hidden = isAbsent;
+        opt.disabled = isAbsent;
+        if (!isAbsent) visibleSubs.push(opt);
+      });
+
+      const currentSub = subSelect.options[subSelect.selectedIndex];
+      if ((!currentSub || currentSub.hidden) && visibleSubs.length > 0) {
+        visibleSubs[0].selected = true;
+      }
+    };
+
+    leaveSelect.addEventListener("change", applyFilter);
+    applyFilter();
+  });
 });

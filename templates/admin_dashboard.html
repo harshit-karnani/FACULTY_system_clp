@@ -70,9 +70,13 @@
           <td class="mono">{{ l.start_date }} → {{ l.end_date }}</td>
           <td class="mono">{{ l.total_days }}</td>
           <td class="text-end">
-            <a href="{{ url_for('leave_review', leave_id=l.leave_id) }}" class="btn btn-brand btn-sm">
-              Review / Route
-            </a>
+            {% if l.faculty_id == session.get('faculty_id') %}
+              <span class="text-muted fw-medium" style="font-size: 12.5px;">Own leave – needs higher authority</span>
+            {% else %}
+              <a href="{{ url_for('leave_review', leave_id=l.leave_id) }}" class="btn btn-brand btn-sm">
+                Review / Route
+              </a>
+            {% endif %}
           </td>
         </tr>
         {% else %}

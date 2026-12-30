@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Review Leave #{{ leave_row.leave_id }}{% endblock %}
 {% block page_title %}Review Leave #{{ leave_row.leave_id }}{% endblock %}
-{% block page_subtitle %}Assign reviewer, adjust end date if needed, and update status{% endblock %}
+{% block page_subtitle %}Adjust end date if needed and update leave status{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -20,16 +20,19 @@
         </div>
       </div>
 
+      {% set is_own_leave = (leave_row.faculty_id == session.get('faculty_id')) %}
+
+      {% if is_own_leave %}
+        <div class="alert-institution alert-warning mb-3">
+          You cannot review your own leave request
+        </div>
+      {% endif %}
+
       <form method="POST" action="{{ url_for('leave_review', leave_id=leave_row.leave_id) }}">
         <div class="mb-3">
-          <label for="reviewer_id" class="form-label">Reviewer (HOD / Admin)</label>
-          <select class="form-select" id="reviewer_id" name="reviewer_id" required>
-            {% for r in reviewers %}
-              <option value="{{ r.faculty_id }}" {% if r.faculty_id == (leave_row.reviewer_id or session.get('faculty_id')) %}selected{% endif %}>
-                {{ r.first_name }} {{ r.last_name }} (ID {{ r.faculty_id }})
-              </option>
-            {% endfor %}
-          </select>
+          <div class="p-2 px-3 rounded-2 border" style="background-color: #F8FAFC; font-size: 14px;">
+            <span class="fw-semibold">Reviewer: {{ session.get('full_name') }}</span>
+          </div>
         </div>
 
         <div class="row g-3 mb-4">
@@ -49,7 +52,7 @@
 
         <div class="d-flex justify-content-end gap-2">
           <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-brand">Back</a>
-          <button type="submit" class="btn btn-brand">Save Decision</button>
+          <button type="submit" class="btn btn-brand" {% if is_own_leave %}disabled{% endif %}>Save Decision</button>
         </div>
       </form>
     </div>

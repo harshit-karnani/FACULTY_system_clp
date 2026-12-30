@@ -4,7 +4,7 @@
 
 {% block public_content %}
 <div class="row align-items-center g-4 mb-5">
-  <div class="col-lg-7">
+  <div class="{{ 'col-lg-7' if session.get('role') == 'ADMIN' else 'col-lg-9' }}">
     <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3" style="background: #EBF5FA; color: #155572; font-size: 12.5px; font-weight: 600;">
       <span>Course 1BCS303</span>
       <span>·</span>
@@ -34,6 +34,7 @@
     </div>
   </div>
 
+  {% if session.get('role') == 'ADMIN' %}
   <div class="col-lg-5">
     <div class="surface-card p-4">
       <div class="d-flex align-items-center justify-content-between mb-3">
@@ -68,6 +69,7 @@
       </div>
     </div>
   </div>
+  {% endif %}
 </div>
 
 <div class="row g-3">

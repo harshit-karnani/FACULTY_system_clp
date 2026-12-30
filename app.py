@@ -447,7 +447,6 @@ def leave_new():
 @admin_required
 def leave_review(leave_id):
     leave_row = None
-    reviewers = []
 
     try:
         with db_cursor() as (_conn, cur):
@@ -465,10 +464,6 @@ def leave_review(leave_id):
                 (leave_id,),
             )
             leave_row = cur.fetchone()
-            cur.execute(
-                "SELECT faculty_id, first_name, last_name FROM faculty ORDER BY first_name, last_name"
-            )
-            reviewers = cur.fetchall()
     except mysql.connector.Error as err:
         flash(format_db_error(err), "danger")
 
@@ -477,13 +472,13 @@ def leave_review(leave_id):
         return redirect(url_for("admin_dashboard"))
 
     if request.method == "POST":
-        reviewer_id = parse_int(request.form.get("reviewer_id"), session["faculty_id"])
+        reviewer_id = session["faculty_id"]
         new_status = request.form.get("status", "PENDING").strip()
         new_end_date = request.form.get("end_date", "").strip() or str(leave_row["end_date"])
 
         if reviewer_id == leave_row["faculty_id"]:
             flash("Workflow rule: a faculty member cannot review their own leave request.", "danger")
-            return render_template("leave_review.html", leave_row=leave_row, reviewers=reviewers)
+            return render_template("leave_review.html", leave_row=leave_row)
 
         try:
             with db_cursor(commit=True) as (_conn, cur):
@@ -500,7 +495,7 @@ def leave_review(leave_id):
         except mysql.connector.Error as err:
             flash(format_db_error(err), "danger")
 
-    return render_template("leave_review.html", leave_row=leave_row, reviewers=reviewers)
+    return render_template("leave_review.html", leave_row=leave_row)
 
 
 @app.route("/leaves/<int:leave_id>/delete", methods=["POST"])
@@ -536,7 +531,7 @@ def leave_delete(leave_id):
 # ---------------------------------------------------------------------------
 
 def _load_substitution_options():
-    """Fetch leaves, timetable slots, and faculty list for substitution forms."""
+    """Fetch approved/pending leaves, uncovered timetable slots, and faculty list."""
     leaves = []
     slots = []
     faculty_list = []
@@ -554,11 +549,14 @@ def _load_substitution_options():
 
         cur.execute(
             """
-            SELECT t.slot_id, t.subject, t.class_date, t.start_time, t.end_time,
+            SELECT t.slot_id, t.faculty_id, t.subject, t.class_date, t.start_time, t.end_time,
                    CONCAT(f.first_name, ' ', f.last_name) AS faculty_name
             FROM timetable AS t
             JOIN faculty AS f ON f.faculty_id = t.faculty_id
-            ORDER BY t.class_date, t.start_time
+            WHERE NOT EXISTS (
+                SELECT 1 FROM substitution AS s WHERE s.slot_id = t.slot_id
+            )
+            ORDER BY t.class_date, t.start_time, t.slot_id
             """
         )
         slots = cur.fetchall()
@@ -568,8 +566,9 @@ def _load_substitution_options():
         )
         faculty_list = cur.fetchall()
 
+    approved_leaves = [row for row in leaves if row["status"] == "APPROVED"]
     pending_leaves = [row for row in leaves if row["status"] == "PENDING"]
-    return leaves, pending_leaves, slots, faculty_list
+    return approved_leaves, pending_leaves, slots, faculty_list
 
 
 @app.route("/admin/substitutions/new", methods=["GET", "POST"])
@@ -903,7 +902,7 @@ def _fetch_report_rows(cur, active_tab: str, roster_date: str, dept_id: int | No
 
 
 @app.route("/reports")
-@login_required
+@admin_required
 def reports():
     roster_date = request.args.get("roster_date", "2026-12-08").strip() or "2026-12-08"
     dept_id_raw = request.args.get("dept_id", "").strip()
